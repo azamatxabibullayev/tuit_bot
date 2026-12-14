@@ -37,6 +37,7 @@ LANG = {
         "info_updated": "✅ Ma'lumot muvaffaqiyatli tahrirlandi.",
         "info_deleted": "✅ Bo'lim o'chirildi.",
         "open_link": "Havolani ochish",
+        "send_text": "Iltimos, matn yuboring.",
         "new_request_notification": "Yangi ariza:\nBu arizaga javob yozish uchun arizalarni ko'rish tugmasini bosing:\n\nIsm: {full_name}\nGuruh: {group_number}\nAriza: {request_text}"
     },
     "ru": {
@@ -77,6 +78,7 @@ LANG = {
         "info_updated": "✅ Информация успешно отредактирована.",
         "info_deleted": "✅ Раздел удален.",
         "open_link": "Открыть ссылку",
+        "send_text": "Пожалуйста, отправьте текст.",
         "new_request_notification": "Новая заявка:\nЧтобы ответить на это заявление, нажмите кнопку «Просмотр заявок»:\n\nИмя: {full_name}\nГруппа: {group_number}\nЗаявка: {request_text}"
     }
 }

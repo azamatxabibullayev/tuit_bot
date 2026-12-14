@@ -1,6 +1,7 @@
 import sqlite3
+from pathlib import Path
 
-DB_PATH = "bot.db"
+DB_PATH = Path(__file__).resolve().parent / "bot.db"
 
 
 def create_tables():
@@ -31,6 +32,30 @@ def create_tables():
         )
     ''')
 
+    cursor.execute('''
+        CREATE TABLE IF NOT EXISTS user_languages (
+            user_id INTEGER PRIMARY KEY,
+            lang TEXT NOT NULL
+        )
+    ''')
+
+    conn.commit()
+    conn.close()
+
+
+def get_user_language(user_id):
+    conn = sqlite3.connect(DB_PATH)
+    cursor = conn.cursor()
+    cursor.execute("SELECT lang FROM user_languages WHERE user_id=?", (user_id,))
+    row = cursor.fetchone()
+    conn.close()
+    return row[0] if row else None
+
+
+def set_user_language(user_id, lang):
+    conn = sqlite3.connect(DB_PATH)
+    cursor = conn.cursor()
+    cursor.execute("INSERT OR REPLACE INTO user_languages (user_id, lang) VALUES (?, ?)", (user_id, lang))
     conn.commit()
     conn.close()
 
@@ -169,7 +194,7 @@ def update_info_item(item_id, new_title_uz=None, new_title_ru=None, new_link=Non
         params.append(new_title_ru)
     if new_link is not None:
         fields.append("link = ?")
-        params.append(new_link)
+        params.append(new_link or None)
     if fields:
         query = "UPDATE info_items SET " + ", ".join(fields) + " WHERE id = ?"
         params.append(item_id)
@@ -181,7 +206,14 @@ def update_info_item(item_id, new_title_uz=None, new_title_ru=None, new_link=Non
 def delete_info_item(item_id):
     conn = sqlite3.connect(DB_PATH)
     cursor = conn.cursor()
-    cursor.execute("DELETE FROM info_items WHERE id=?", (item_id,))
+    cursor.execute("""
+        WITH RECURSIVE subtree(id) AS (
+            SELECT ?
+            UNION ALL
+            SELECT info_items.id FROM info_items JOIN subtree ON info_items.parent_id = subtree.id
+        )
+        DELETE FROM info_items WHERE id IN (SELECT id FROM subtree)
+    """, (item_id,))
     conn.commit()
     conn.close()
 

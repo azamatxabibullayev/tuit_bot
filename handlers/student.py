@@ -1,5 +1,5 @@
 from aiogram import Router, types, F
-from aiogram.types import Message, InlineKeyboardMarkup, InlineKeyboardButton, ReplyKeyboardMarkup, KeyboardButton
+from aiogram.types import Message, InlineKeyboardMarkup, InlineKeyboardButton
 from aiogram.filters import Command
 from aiogram.fsm.context import FSMContext
 from aiogram.fsm.state import State, StatesGroup
@@ -118,16 +118,22 @@ async def ariza_command(message: Message, state: FSMContext):
 
 @router.message(StudentForm.full_name)
 async def full_name_step(message: Message, state: FSMContext):
-    await state.update_data(full_name=message.text)
     lang = get_language(message.from_user.id) or "uz"
+    if not message.text:
+        await message.answer(LANG[lang]["send_text"])
+        return
+    await state.update_data(full_name=message.text)
     await message.answer(LANG[lang]["enter_group"])
     await state.set_state(StudentForm.group_number)
 
 
 @router.message(StudentForm.group_number)
 async def group_number_step(message: Message, state: FSMContext):
-    await state.update_data(group_number=message.text)
     lang = get_language(message.from_user.id) or "uz"
+    if not message.text:
+        await message.answer(LANG[lang]["send_text"])
+        return
+    await state.update_data(group_number=message.text)
     await message.answer(LANG[lang]["enter_phone"], reply_markup=keyboards.get_phone_number_keyboard(lang))
     await state.set_state(StudentForm.phone_number)
 
@@ -135,7 +141,13 @@ async def group_number_step(message: Message, state: FSMContext):
 @router.message(StudentForm.phone_number)
 async def phone_number_step(message: Message, state: FSMContext):
     lang = get_language(message.from_user.id) or "uz"
-    phone = message.contact.phone_number if message.contact else message.text.strip()
+    if message.contact:
+        phone = message.contact.phone_number
+    elif message.text:
+        phone = message.text.strip()
+    else:
+        await message.answer(LANG[lang]["send_text"])
+        return
     await state.update_data(phone_number=phone)
     await message.answer(LANG[lang]["enter_request_text"])
     await state.set_state(StudentForm.request_text)
@@ -144,6 +156,9 @@ async def phone_number_step(message: Message, state: FSMContext):
 @router.message(StudentForm.request_text)
 async def request_text_step(message: Message, state: FSMContext):
     lang = get_language(message.from_user.id) or "uz"
+    if not message.text:
+        await message.answer(LANG[lang]["send_text"])
+        return
     await state.update_data(request_text=message.text)
     data = await state.get_data()
     review_text = LANG[lang]["review_request"].format(
@@ -164,6 +179,11 @@ async def request_text_step(message: Message, state: FSMContext):
 async def submit_request(callback: types.CallbackQuery, state: FSMContext):
     lang = get_language(callback.from_user.id) or "uz"
     data = await state.get_data()
+    if not data:
+        await callback.message.answer(LANG[lang]["error"], reply_markup=keyboards.get_main_menu(lang))
+        await state.clear()
+        await callback.answer()
+        return
     add_request(
         callback.from_user.id,
         data["full_name"],
@@ -173,7 +193,6 @@ async def submit_request(callback: types.CallbackQuery, state: FSMContext):
     )
     await callback.message.answer(LANG[lang]["request_submitted"], reply_markup=keyboards.get_main_menu(lang))
     await state.clear()
-    from config import ADMIN_IDS
     notification = LANG[lang]["new_request_notification"].format(
         full_name=data["full_name"],
         group_number=data["group_number"],

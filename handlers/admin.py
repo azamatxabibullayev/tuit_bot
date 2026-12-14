@@ -110,9 +110,10 @@ async def process_admin_reply(message: types.Message, state: FSMContext):
     req = get_request(request_id)
     if req:
         user_id = req[1]
+        user_lang = get_language(user_id) or "uz"
         try:
             await message.bot.send_message(user_id,
-                                           f"Sizning arizangizga javob:\n\n{reply_text}" if lang == "uz" else f"Ваш ответ на заявку:\n\n{reply_text}")
+                                           f"Sizning arizangizga javob:\n\n{reply_text}" if user_lang == "uz" else f"Ваш ответ на заявку:\n\n{reply_text}")
         except Exception:
             await message.answer(
                 "Foydalanuvchiga javob yuborishda xatolik yuz berdi. Iltimos, foydalanuvchi botni ishga tushirganga ishonch hosil qiling." if lang == "uz" else "Ошибка при отправке ответа пользователю. Убедитесь, что пользователь запустил бота.")
@@ -301,8 +302,8 @@ async def info_edit_new_title_ru(message: types.Message, state: FSMContext):
         new_title_ru = None
     await state.update_data(new_title_ru=new_title_ru)
     await message.answer(
-        "Yangi linkni kiriting (o'zgartirmoqchi bo'lmasangiz 'yoq' deb yozing):" if lang == "uz"
-        else "Введите новую ссылку (если не хотите менять, введите 'нет'):")
+        "Yangi linkni kiriting (o'zgartirmoqchi bo'lmasangiz 'yoq', linkni o'chirish uchun '-' deb yozing):" if lang == "uz"
+        else "Введите новую ссылку (если не хотите менять, введите 'нет', чтобы удалить ссылку, введите '-'):")
     await state.set_state(InfoEdit.waiting_for_new_link)
 
 
@@ -312,6 +313,8 @@ async def info_edit_new_link(message: types.Message, state: FSMContext):
     lang = get_language(message.from_user.id) or "uz"
     if new_link.lower() in ["yoq", "нет"]:
         new_link = None
+    elif new_link == "-":
+        new_link = ""
     data = await state.get_data()
     item_id = data["item_id"]
     new_title_uz = data.get("new_title_uz")
